@@ -85,6 +85,9 @@ opdscli catalog list
 # Set the default catalog
 opdscli catalog set-default mylib
 
+# Warm the cache of a catalog (recursive crawl)
+opdscli catalog warm-cache --depth 5
+
 # Remove a catalog
 opdscli catalog remove oldlib
 ```

@@ -42,6 +42,15 @@ List all configured catalogs, marking the default.
 
 Set the default catalog.
 
+### `opdscli catalog warm-cache [--catalog <name>] [--depth <n>]`
+
+Recursively crawl a catalog to warm its cache.
+
+- **Recursive crawl**: Follows navigation links to explore the entire catalog structure.
+- **Progress indication**: Shows progress dots (or full logs in verbose mode) during the crawl.
+- **Crawl depth**: Defaults to 99 to ensure a full crawl. Override with `--depth`.
+- **Purpose**: Primarily used to trigger server-side caching or to verify catalog reachability.
+
 ### `opdscli search <query> [--catalog <name>] [--depth <n>]`
 
 Search for books matching the query in the title, author, or description fields.

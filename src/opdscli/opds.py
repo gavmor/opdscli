@@ -1,4 +1,6 @@
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 from urllib.parse import quote, urljoin
 
 import httpx
@@ -326,6 +328,7 @@ def crawl_entries(
     client: httpx.Client,
     feed_url: str,
     max_depth: int = 3,
+    progress_callback: Callable[[str, int], None] | None = None,
 ) -> list[OPDSEntry]:
     """Crawl an OPDS feed recursively."""
     all_entries: list[OPDSEntry] = []
@@ -336,12 +339,17 @@ def crawl_entries(
             return
         visited.add(url)
 
+        if progress_callback:
+            progress_callback(url, depth)
+
         try:
             xml_text = fetch_url(client, url)
             entries, nav_links, next_url = parse_feed(
                 xml_text, base_url=url,
             )
-        except (OPDSClientError, ValueError):
+        except (OPDSClientError, ValueError) as e:
+            if progress_callback:
+                progress_callback(f"ERROR: {url} - {e}", depth)
             return
 
         all_entries.extend(entries)

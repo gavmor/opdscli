@@ -7,6 +7,9 @@ from rich.console import Console
 from rich.table import Table
 
 from opdscli.config import AuthConfig, CatalogConfig, load_config, save_config
+from opdscli.http import create_client
+from opdscli.opds import crawl_entries
+
 
 if TYPE_CHECKING:
     from opdscli.cli import State
@@ -19,6 +22,54 @@ def _get_state() -> State:
     from opdscli.cli import state
 
     return state
+
+
+def catalog_warm_cache(
+    catalog: str | None = typer.Option(
+        None, "--catalog", "-c", help="Catalog to warm.",
+    ),
+    depth: int = typer.Option(
+        99, "--depth", "-d", help="Max crawl depth.",
+    ),
+) -> None:
+    """Recursively crawl a catalog to warm its cache."""
+    st = _get_state()
+    config = load_config()
+    catalog_name = catalog or st.catalog or config.default_catalog
+    if not catalog_name or catalog_name not in config.catalogs:
+        err_console.print(
+            "[red]No catalog specified or default set. "
+            "Use --catalog or set a default.[/red]"
+        )
+        raise typer.Exit(code=1)
+
+    cat = config.catalogs[catalog_name]
+    client = create_client(cat)
+
+    if not st.quiet:
+        console.print(f"Warming cache for '{catalog_name}' (depth={depth})...")
+
+    def log_progress(url: str, d: int) -> None:
+        if url.startswith("ERROR:"):
+            if not st.quiet:
+                console.print(f"\n[red]{url}[/red]")
+            return
+
+        if st.verbose:
+            console.print(f"[{d}] Fetching {url}...")
+        elif not st.quiet:
+            # Simple progress indication
+            console.print(".", end="")
+
+    entries = crawl_entries(
+        client, cat.url, max_depth=depth,
+        progress_callback=log_progress,
+    )
+
+    if not st.quiet:
+        if not st.verbose:
+            console.print()
+        console.print(f"Crawl complete. Found {len(entries)} entries.")
 
 
 def catalog_add(
@@ -121,3 +172,4 @@ def register(catalog_app: typer.Typer) -> None:
     catalog_app.command("remove")(catalog_remove)
     catalog_app.command("list")(catalog_list)
     catalog_app.command("set-default")(catalog_set_default)
+    catalog_app.command("warm-cache")(catalog_warm_cache)

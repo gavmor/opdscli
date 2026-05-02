@@ -40,10 +40,23 @@ def create_client(
 
 def fetch_url(client: httpx.Client, url: str) -> str:
     """Fetch a URL with retry-once-with-backoff."""
+    from opdscli.cli import state
+
     last_error: Exception | None = None
     for attempt in range(2):
+        start_time = time.perf_counter()
         try:
             response = client.get(url)
+            elapsed = time.perf_counter() - start_time
+
+            if state.verbose:
+                cache_status = response.headers.get("cf-cache-status", "N/A")
+                from rich.console import Console
+                Console(stderr=True).print(
+                    f"[dim]GET {url} - {response.status_code} "
+                    f"({elapsed:.3f}s, cache: {cache_status})[/dim]"
+                )
+
             if response.status_code in (401, 403):
                 raise OPDSClientError(
                     f"Authentication failed "
